@@ -71,12 +71,51 @@ final class ViewController: UIViewController {
         slider.maximumTrackTintColor = .systemYellow
         return slider
     }()
-
-    private let loadButton: UIButton = {
+    
+    private let idLabel: UILabel = {
+        let label = UILabel()
+        label.font = .systemFont(ofSize: 16, weight: .medium)
+        label.textColor = .darkGray
+        label.numberOfLines = 1
+        return label
+    }()
+    
+    private let indexLabel: UILabel = {
+        let label = UILabel()
+        label.font = .systemFont(ofSize: 16, weight: .medium)
+        label.textColor = .darkGray
+        label.numberOfLines = 1
+        return label
+    }()
+    
+    private let titleLabel: UILabel = {
+        let label = UILabel()
+        label.font = .systemFont(ofSize: 16, weight: .medium)
+        label.textColor = .darkGray
+        label.numberOfLines = 0
+        return label
+    }()
+    
+    private let separatorView = UIView()
+    
+    private let prevButton: UIButton = {
         let button = UIButton(type: .system)
-        let config = UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)
+        let config = UIImage.SymbolConfiguration(pointSize: 25, weight: .semibold)
         button.setImage(
-            UIImage(systemName: "square.and.arrow.up", withConfiguration: config),
+            UIImage(systemName: "arrow.left", withConfiguration: config),
+            for: .normal
+        )
+        button.tintColor = .white
+        button.backgroundColor = .systemOrange
+        button.layer.cornerRadius = 12
+        return button
+    }()
+
+    private let nextButton: UIButton = {
+        let button = UIButton(type: .system)
+        let config = UIImage.SymbolConfiguration(pointSize: 25, weight: .semibold)
+        button.setImage(
+            UIImage(systemName: "arrow.right", withConfiguration: config),
             for: .normal
         )
         button.tintColor = .white
@@ -97,6 +136,7 @@ final class ViewController: UIViewController {
         // Пока идёт предзагрузка — показываем целевое значение азимута из модели,
         // чтобы не было скачка с 0.00π на актуальное после подгрузки.
         updateAzimuthLabel(viewModel.model.azimuth)
+        updateData()
     }
 
     // MARK: - Binding
@@ -105,8 +145,10 @@ final class ViewController: UIViewController {
         viewModel.onError = { [weak self] message in
             self?.showError(message)
         }
-        viewModel.onUpload = { [weak self] url in
-            self?.handlePickedFile(url)
+        
+        viewModel.onUpdate = { [weak self] in
+            self?.startPlaying()
+            self?.updateData()
         }
     }
 
@@ -140,29 +182,6 @@ final class ViewController: UIViewController {
         }
     }
 
-    // MARK: - File picking
-
-    @objc private func loadButtonTapped() {
-        let contentTypes: [UTType] = [
-            .usdz,
-            UTType(filenameExtension: "reality") ?? .data
-        ].compactMap { $0 }
-
-        let picker = UIDocumentPickerViewController(
-            forOpeningContentTypes: contentTypes,
-            asCopy: true
-        )
-        picker.delegate = self
-        picker.allowsMultipleSelection = false
-        present(picker, animated: true)
-    }
-
-    private func handlePickedFile(_ url: URL) {
-        animationView.playExternal(from: url, loop: true) { [weak self] in
-            self?.syncAzimuthLabel()
-        }
-    }
-
     // MARK: - Setup UI
 
     private func setupUI() {
@@ -176,7 +195,8 @@ final class ViewController: UIViewController {
         lightSlider.addTarget(self, action: #selector(lightSliderChanged(_:)), for: .valueChanged)
         updateLightTitle(with: lightSlider.value)
 
-        loadButton.addTarget(self, action: #selector(loadButtonTapped), for: .touchUpInside)
+        prevButton.addTarget(self, action: #selector(prevButtonTapped), for: .touchUpInside)
+        nextButton.addTarget(self, action: #selector(nextButtonTapped), for: .touchUpInside)
 
         view.addSubview(azimuthLabel)
         view.addSubview(elevationLabel)
@@ -185,7 +205,12 @@ final class ViewController: UIViewController {
         view.addSubview(elevationSlider)
         view.addSubview(lightTitleLabel)
         view.addSubview(lightSlider)
-        view.addSubview(loadButton)
+        view.addSubview(idLabel)
+        view.addSubview(indexLabel)
+        view.addSubview(titleLabel)
+        view.addSubview(prevButton)
+        view.addSubview(separatorView)
+        view.addSubview(nextButton)
 
         setupConstraints()
     }
@@ -208,6 +233,15 @@ final class ViewController: UIViewController {
     private func updateLightTitle(with intensity: Float) {
         let rounded = Int(intensity.rounded())
         lightTitleLabel.text = "Освещение: \(rounded) лк"
+    }
+    
+    private func updateData() {
+        prevButton.isHidden = (viewModel.index == 0)
+        nextButton.isHidden = (viewModel.index == viewModel.size - 1)
+
+        idLabel.text = "id: \(viewModel.model.id)"
+        indexLabel.text = "Индекс: \(viewModel.index)"
+        titleLabel.text = "Название: \(viewModel.model.title)"
     }
 
     /// Синхронизирует тайтл азимута с фактическим состоянием камеры.
@@ -235,37 +269,33 @@ final class ViewController: UIViewController {
 
     // MARK: - Actions
 
-    @objc private func cameraSliderChanged(_ sender: UISlider) {
+    @objc
+    private func cameraSliderChanged(_ sender: UISlider) {
         animationView.setCameraAzimuthOffset(sender.value)
         // Показываем фактический угол камеры, а не offset слайдера.
         updateAzimuthLabel(animationView.effectiveAzimuth)
     }
 
-    @objc private func elevationSliderChanged(_ sender: UISlider) {
+    @objc
+    private func elevationSliderChanged(_ sender: UISlider) {
         animationView.setCameraElevation(sender.value)
         updateElevationLabel(sender.value)
     }
 
-    @objc private func lightSliderChanged(_ sender: UISlider) {
+    @objc
+    private func lightSliderChanged(_ sender: UISlider) {
         animationView.setKeyLightIntensity(sender.value)
         updateLightTitle(with: sender.value)
     }
-}
-
-// MARK: - UIDocumentPickerDelegate
-
-extension ViewController: UIDocumentPickerDelegate {
-
-    func documentPicker(
-        _ controller: UIDocumentPickerViewController,
-        didPickDocumentsAt urls: [URL]
-    ) {
-        guard let url = urls.first else { return }
-        viewModel.upload(from: url)
+    
+    @objc
+    private func prevButtonTapped() {
+        viewModel.prev()
     }
-
-    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-        // Отмена — не ошибка.
+    
+    @objc
+    private func nextButtonTapped() {
+        viewModel.next()
     }
 }
 
@@ -281,7 +311,12 @@ private extension ViewController {
             elevationSlider,
             lightTitleLabel,
             lightSlider,
-            loadButton
+            idLabel,
+            indexLabel,
+            titleLabel,
+            prevButton,
+            separatorView,
+            nextButton
         ].forEach {
             $0.translatesAutoresizingMaskIntoConstraints = false
         }
@@ -316,11 +351,33 @@ private extension ViewController {
             lightSlider.topAnchor.constraint(equalTo: lightTitleLabel.bottomAnchor, constant: 4),
             lightSlider.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
             lightSlider.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
+            
+            idLabel.topAnchor.constraint(equalTo: lightSlider.bottomAnchor, constant: 20),
+            idLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
+            idLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
+            
+            indexLabel.topAnchor.constraint(equalTo: idLabel.bottomAnchor, constant: 20),
+            indexLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
+            indexLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
+            
+            titleLabel.topAnchor.constraint(equalTo: indexLabel.bottomAnchor, constant: 10),
+            titleLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
+            titleLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
+            
+            prevButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -20),
+            prevButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
+            prevButton.trailingAnchor.constraint(equalTo: separatorView.leadingAnchor),
+            prevButton.heightAnchor.constraint(equalToConstant: 44),
+            
+            separatorView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -20),
+            separatorView.centerXAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerXAnchor),
+            separatorView.heightAnchor.constraint(equalToConstant: 44),
+            separatorView.widthAnchor.constraint(equalToConstant: 20),
 
-            loadButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -20),
-            loadButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
-            loadButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
-            loadButton.heightAnchor.constraint(equalToConstant: 44)
+            nextButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -20),
+            nextButton.leadingAnchor.constraint(equalTo: separatorView.trailingAnchor),
+            nextButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
+            nextButton.heightAnchor.constraint(equalToConstant: 44)
         ])
     }
 }

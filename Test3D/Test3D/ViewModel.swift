@@ -10,23 +10,43 @@ import Foundation
 protocol ViewModelProtocol: AnyObject {
 
     var model: SceneModel { get }
+    var index: Int { get }
+    var size: Int { get }
 
     var onError: ((String) -> Void)? { get set }
-    var onUpload: ((URL) -> Void)? { get set }
+    var onUpdate: (() -> Void)? { get set }
 
-    /// Передаёт внешний URL (из Files.app) наружу — во ViewController.
-    func upload(from url: URL)
+    func next()
+    func prev()
 }
 
 final class ViewModel: ViewModelProtocol {
 
-    //var model: SceneModel = SceneModel(externalURL: nil, name: "lola_rumba_dancing", radiusOrbitMul: 2.0, azimuth: .pi / 8, elevation: 0, scaledCenterMulX: 0, scaledCenterMulY: 0.1, scaledCenterMulZ: 0)
-    var model: SceneModel = SceneModel(externalURL: nil, name: "qu", radiusOrbitMul: 2.0, azimuth: .pi / 8, elevation: 0, scaledCenterMulX: 0, scaledCenterMulY: 0.1, scaledCenterMulZ: 0)
+    var model: SceneModel = DataSource.models[0]
+    var index: Int
+    var size: Int
 
     var onError: ((String) -> Void)?
-    var onUpload: ((URL) -> Void)?
+    var onUpdate: (() -> Void)?
+    
+    init() {
+        self.index = 0
+        self.size = DataSource.models.count
+    }
 
-    func upload(from url: URL) {
-        onUpload?(url)
+    func next() {
+        if index < DataSource.models.count - 1 {
+            index += 1
+            model = DataSource.models[index]
+            onUpdate?()
+        }
+    }
+    
+    func prev() {
+        if index > 0 {
+            index -= 1
+            model = DataSource.models[index]
+            onUpdate?()
+        }
     }
 }

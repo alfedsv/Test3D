@@ -232,57 +232,6 @@ final class AnimationView: UIView {
         }
     }
 
-    // MARK: - Play external
-
-    /// Загрузка из внешнего URL (папка на телефоне).
-    /// При ошибке вызывается `onError`, `completion` не срабатывает.
-    /// При успехе — `completion` вызывается сразу после старта анимации.
-    func playExternal(
-        from url: URL,
-        loop: Bool = true,
-        completion: (() -> Void)? = nil
-    ) {
-        let token = UUID()
-        transitionToken = token
-
-        let ext = url.pathExtension.lowercased()
-        let supported: Set<String> = ["usdz", "reality"]
-        guard supported.contains(ext) else {
-            reportError("""
-            Формат «.\(ext)» не поддерживается.
-            RealityKit умеет загружать только .usdz и .reality.
-            """)
-            return
-        }
-
-        SceneCache.shared.loadEntity(from: url) { [weak self] result in
-            guard let self = self, self.transitionToken == token else { return }
-
-            switch result {
-            case .success:
-                let name = url.deletingPathExtension().lastPathComponent
-                let scene = SceneModel(
-                    externalURL: url,
-                    name: name,
-                    radiusOrbitMul: 2.0,
-                    azimuth: .pi / 8,
-                    elevation: 0,
-                    scaledCenterMulX: 0,
-                    scaledCenterMulY: 0.1,
-                    scaledCenterMulZ: 0
-                )
-                self.play(scene: scene, loop: loop) {
-                    completion?()
-                }
-            case .failure(let error):
-                self.reportError("""
-                Не удалось загрузить файл «\(url.lastPathComponent)».
-                \(error.localizedDescription)
-                """)
-            }
-        }
-    }
-
     private func playAllAnimations(in entity: Entity, loop: Bool) {
         for animation in entity.availableAnimations {
             let toPlay = loop ? animation.repeat(duration: .infinity) : animation
