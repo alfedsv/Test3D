@@ -9,15 +9,39 @@ import Foundation
 
 struct DataSource {
     static let models: [SceneModel] = [
+        SceneModel(id: 28, name: "28a", title: "Отжимание со скручиванием и махом ноги вбок",
+                   animationSpeed: 1.0,
+                   radiusOrbitMul: 2.0, azimuth: .pi / 8, elevation: 0, scaledCenterMulX: 0, scaledCenterMulY: -0.1, scaledCenterMulZ: 0),
         SceneModel(id: 30, name: "30a", title: "Отжимание с поднятой ногой",
                    animationSpeed: 1.0,
                    radiusOrbitMul: 2.0, azimuth: .pi / 8, elevation: 0, scaledCenterMulX: 0, scaledCenterMulY: -0.1, scaledCenterMulZ: 0),
-        
-        
-        
-        
-        
-        
+        SceneModel(id: 31, name: "31a", title: "Отжимание с выходом в присед на одной ноге",
+                   animationSpeed: 1.0,
+                   radiusOrbitMul: 2.0, azimuth: .pi / 8, elevation: 0, scaledCenterMulX: 0, scaledCenterMulY: -0.2, scaledCenterMulZ: 0),
+        SceneModel(id: 32, name: "32a", title: "Отжимание Лучник",
+                   animationSpeed: 1.0,
+                   radiusOrbitMul: 2.0, azimuth: .pi / 8, elevation: 0, scaledCenterMulX: 0, scaledCenterMulY: -0.1, scaledCenterMulZ: 0),
+        SceneModel(id: 33, name: "33a", title: "Отжимание Кобра",
+                   animationSpeed: 1.0,
+                   radiusOrbitMul: 2.0, azimuth: .pi / 8, elevation: 0, scaledCenterMulX: 0, scaledCenterMulY: -0.1, scaledCenterMulZ: 0),
+        SceneModel(id: 34, name: "34a", title: "Отжимание с выходом в треугольник",
+                   animationSpeed: 1.0,
+                   radiusOrbitMul: 2.0, azimuth: .pi / 8, elevation: 0, scaledCenterMulX: 0, scaledCenterMulY: -0.1, scaledCenterMulZ: 0),
+        SceneModel(id: 35, name: "35a", title: "Отжимание с оттягиванием корпуса назад",
+                   animationSpeed: 1.0,
+                   radiusOrbitMul: 2.0, azimuth: .pi / 8, elevation: 0, scaledCenterMulX: 0, scaledCenterMulY: -0.2, scaledCenterMulZ: 0),
+        SceneModel(id: 36, name: "36a", title: "Отжимание с боковыми скручиваниями",
+                   animationSpeed: 1.0,
+                   radiusOrbitMul: 2.0, azimuth: .pi / 8, elevation: 0, scaledCenterMulX: 0, scaledCenterMulY: -0.1, scaledCenterMulZ: 0),
+        SceneModel(id: 37, name: "37a", title: "Отжимание с разворотом в боковую планку",
+                   animationSpeed: 1.0,
+                   radiusOrbitMul: 2.0, azimuth: .pi / 8, elevation: 0, scaledCenterMulX: 0, scaledCenterMulY: -0.1, scaledCenterMulZ: 0),
+        SceneModel(id: 38, name: "38a", title: "Отжимание со скручиванием вбок и касанием стопы рукой",
+                   animationSpeed: 1.0,
+                   radiusOrbitMul: 2.0, azimuth: .pi / 8, elevation: 0, scaledCenterMulX: 0, scaledCenterMulY: -0.1, scaledCenterMulZ: 0),
+        SceneModel(id: 39, name: "39a", title: "Отжимание с подходом руками к ногам",
+                   animationSpeed: 1.0,
+                   radiusOrbitMul: 2.0, azimuth: .pi / 8, elevation: 0, scaledCenterMulX: 0, scaledCenterMulY: -0.1, scaledCenterMulZ: 0),
         SceneModel(id: 41, name: "41a", title: "Отжимание с отталкиванием руками от пола",
                    animationSpeed: 1.0,
                    radiusOrbitMul: 2.0, azimuth: .pi / 8, elevation: 0, scaledCenterMulX: 0, scaledCenterMulY: -0.1, scaledCenterMulZ: 0),
