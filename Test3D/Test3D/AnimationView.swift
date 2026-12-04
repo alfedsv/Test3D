@@ -58,6 +58,14 @@ final class AnimationView: UIView {
     private(set) var elevationRange: ClosedRange<Float> = (-.pi / 2)...(.pi / 2)
     private(set) var currentElevation: Float = 0
 
+    // MARK: - Animation speed
+
+    /// Активные контроллеры воспроизведения, чтобы можно было менять скорость на лету.
+    private var activePlaybackControllers: [AnimationPlaybackController] = []
+
+    /// Текущее значение скорости (для сохранения при повторных запусках).
+    private(set) var currentAnimationSpeed: Float = 1.0
+
     var effectiveAzimuth: Float {
         (currentSceneModel?.azimuth ?? 0) + cameraAzimuthOffset
     }
@@ -128,6 +136,7 @@ final class AnimationView: UIView {
 
     func reset() {
         transitionToken = UUID()
+        stopAllActiveAnimations()
         currentModelRoot?.removeFromParent()
         currentModelRoot = nil
         hasSetUpCamera = false
@@ -137,6 +146,7 @@ final class AnimationView: UIView {
         currentScaledFloorY = 0
         cameraAzimuthOffset = 0
         cameraElevationAbsolute = nil
+        currentAnimationSpeed = 1.0
         //floorEntity.isEnabled = false
     }
 
@@ -161,6 +171,11 @@ final class AnimationView: UIView {
 
     // MARK: - Play
 
+    /// Запуск сцены.
+    /// - Parameters:
+    ///   - exerciseScene: модель сцены.
+    ///   - loop: зацикливать ли анимацию.
+    ///   - completion: вызывается после старта.
     func play(scene exerciseScene: SceneModel, loop: Bool = true, completion: (() -> Void)? = nil) {
         let token = UUID()
         transitionToken = token
@@ -176,6 +191,9 @@ final class AnimationView: UIView {
             }
             return
         }
+
+        // Останавливаем и очищаем предыдущие анимации
+        stopAllActiveAnimations()
 
         let model = cached.clone(recursive: true)
 
@@ -216,7 +234,8 @@ final class AnimationView: UIView {
         currentModelRoot = model
 
         model.isEnabled = true
-        playAllAnimations(in: model, loop: loop)
+
+        playAllAnimations(in: model, loop: loop, speed: exerciseScene.animationSpeed)
 
         if !hasSetUpCamera {
             hasSetUpCamera = true
@@ -232,14 +251,43 @@ final class AnimationView: UIView {
         }
     }
 
-    private func playAllAnimations(in entity: Entity, loop: Bool) {
+    // MARK: - Animation speed (on the fly)
+
+    /// Меняет скорость уже запущенных анимаций без перезапуска.
+    /// Значение сохраняется и применяется к активным контроллерам.
+    func setAnimationSpeed(_ speed: Float) {
+        currentAnimationSpeed = speed
+        for controller in activePlaybackControllers where controller.isValid {
+            controller.speed = speed
+        }
+    }
+
+    // MARK: - Private animation helpers
+
+    private func playAllAnimations(in entity: Entity, loop: Bool, speed: Float) {
+        // На всякий случай останавливаем анимации на этой сущности
+        entity.stopAllAnimations()
+
         for animation in entity.availableAnimations {
             let toPlay = loop ? animation.repeat(duration: .infinity) : animation
-            entity.playAnimation(toPlay)
+
+            let controller = entity.playAnimation(toPlay)
+            controller.speed = speed
+            activePlaybackControllers.append(controller)
         }
+
         for child in entity.children {
-            playAllAnimations(in: child, loop: loop)
+            playAllAnimations(in: child, loop: loop, speed: speed)
         }
+    }
+
+    private func stopAllActiveAnimations() {
+        for controller in activePlaybackControllers where controller.isValid {
+            controller.stop()
+        }
+        activePlaybackControllers.removeAll()
+
+        currentModelRoot?.stopAllAnimations()
     }
 
     // MARK: - Error reporting

@@ -14,7 +14,7 @@ final class ViewController: UIViewController {
     // MARK: - Dependencies
 
     private let viewModel: ViewModelProtocol = ViewModel()
-
+    
     // MARK: - UI Elements
 
     private let azimuthLabel: UILabel = {
@@ -57,7 +57,7 @@ final class ViewController: UIViewController {
 
     private let lightTitleLabel: UILabel = {
         let label = UILabel()
-        label.font = .systemFont(ofSize: 14, weight: .medium)
+        label.font = .systemFont(ofSize: 13, weight: .medium)
         label.textColor = .darkGray
         return label
     }()
@@ -72,9 +72,30 @@ final class ViewController: UIViewController {
         return slider
     }()
     
+    private let speedTitleLabel: UILabel = {
+        let label = UILabel()
+        label.font = .systemFont(ofSize: 13, weight: .medium)
+        label.textColor = .darkGray
+        return label
+    }()
+
+    /// Шаг слайдера скорости.
+    private static let animationSpeedStep: Float = 0.1
+    /// Диапазон множителя скорости: 0.1…15.0.
+    private static let animationSpeedRange: ClosedRange<Float> = 0.0...15.0
+
+    private let speedSlider: UISlider = {
+        let slider = UISlider()
+        slider.minimumValue = ViewController.animationSpeedRange.lowerBound
+        slider.maximumValue = ViewController.animationSpeedRange.upperBound
+        slider.minimumTrackTintColor = .systemGray
+        slider.maximumTrackTintColor = .systemRed
+        return slider
+    }()
+    
     private let idLabel: UILabel = {
         let label = UILabel()
-        label.font = .systemFont(ofSize: 16, weight: .medium)
+        label.font = .systemFont(ofSize: 13, weight: .medium)
         label.textColor = .darkGray
         label.numberOfLines = 1
         return label
@@ -82,7 +103,7 @@ final class ViewController: UIViewController {
     
     private let indexLabel: UILabel = {
         let label = UILabel()
-        label.font = .systemFont(ofSize: 16, weight: .medium)
+        label.font = .systemFont(ofSize: 13, weight: .medium)
         label.textColor = .darkGray
         label.numberOfLines = 1
         return label
@@ -90,7 +111,7 @@ final class ViewController: UIViewController {
     
     private let titleLabel: UILabel = {
         let label = UILabel()
-        label.font = .systemFont(ofSize: 16, weight: .medium)
+        label.font = .systemFont(ofSize: 13, weight: .medium)
         label.textColor = .darkGray
         label.numberOfLines = 0
         return label
@@ -176,7 +197,12 @@ final class ViewController: UIViewController {
         }
         animationView.preload(scenes: [scene]) { [weak self] in
             guard let self = self else { return }
-            self.animationView.play(scene: scene, loop: true) { [weak self] in
+            self.speedSlider.value = scene.animationSpeed
+            self.updateSpeedTitle(with: scene.animationSpeed)
+            self.animationView.play(
+                scene: scene,
+                loop: true
+            ) { [weak self] in
                 self?.syncAzimuthLabel()
             }
         }
@@ -194,6 +220,9 @@ final class ViewController: UIViewController {
 
         lightSlider.addTarget(self, action: #selector(lightSliderChanged(_:)), for: .valueChanged)
         updateLightTitle(with: lightSlider.value)
+        
+        speedSlider.addTarget(self, action: #selector(speedSliderChanged(_:)), for: .valueChanged)
+        updateSpeedTitle(with: speedSlider.value)
 
         prevButton.addTarget(self, action: #selector(prevButtonTapped), for: .touchUpInside)
         nextButton.addTarget(self, action: #selector(nextButtonTapped), for: .touchUpInside)
@@ -205,6 +234,8 @@ final class ViewController: UIViewController {
         view.addSubview(elevationSlider)
         view.addSubview(lightTitleLabel)
         view.addSubview(lightSlider)
+        view.addSubview(speedTitleLabel)
+        view.addSubview(speedSlider)
         view.addSubview(idLabel)
         view.addSubview(indexLabel)
         view.addSubview(titleLabel)
@@ -233,6 +264,10 @@ final class ViewController: UIViewController {
     private func updateLightTitle(with intensity: Float) {
         let rounded = Int(intensity.rounded())
         lightTitleLabel.text = "Освещение: \(rounded) лк"
+    }
+    
+    private func updateSpeedTitle(with speed: Float) {
+        speedTitleLabel.text = String(format: "Скорость: %.1f×", speed)
     }
     
     private func updateData() {
@@ -289,6 +324,23 @@ final class ViewController: UIViewController {
     }
     
     @objc
+    private func speedSliderChanged(_ sender: UISlider) {
+        let stepped = Self.steppedSpeed(sender.value)
+        if sender.value != stepped {
+            sender.value = stepped
+        }
+        animationView.setAnimationSpeed(stepped)
+        updateSpeedTitle(with: stepped)
+    }
+
+    /// Округляет значение до ближайшего шага (0.1) в пределах диапазона.
+    private static func steppedSpeed(_ value: Float) -> Float {
+        let step = animationSpeedStep
+        let clamped = min(animationSpeedRange.upperBound, max(animationSpeedRange.lowerBound, value))
+        return (clamped / step).rounded() * step
+    }
+    
+    @objc
     private func prevButtonTapped() {
         viewModel.prev()
     }
@@ -311,6 +363,8 @@ private extension ViewController {
             elevationSlider,
             lightTitleLabel,
             lightSlider,
+            speedTitleLabel,
+            speedSlider,
             idLabel,
             indexLabel,
             titleLabel,
@@ -330,7 +384,7 @@ private extension ViewController {
             elevationLabel.leadingAnchor.constraint(equalTo: azimuthLabel.leadingAnchor),
             elevationLabel.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -10),
 
-            animationView.topAnchor.constraint(equalTo: elevationLabel.bottomAnchor, constant: 8),
+            animationView.topAnchor.constraint(equalTo: elevationLabel.bottomAnchor, constant: 4),
             animationView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
             animationView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -25),
             animationView.heightAnchor.constraint(equalTo: animationView.widthAnchor),
@@ -348,19 +402,27 @@ private extension ViewController {
             lightTitleLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
             lightTitleLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
 
-            lightSlider.topAnchor.constraint(equalTo: lightTitleLabel.bottomAnchor, constant: 4),
+            lightSlider.topAnchor.constraint(equalTo: lightTitleLabel.bottomAnchor, constant: 2),
             lightSlider.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
             lightSlider.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
             
-            idLabel.topAnchor.constraint(equalTo: lightSlider.bottomAnchor, constant: 20),
+            speedTitleLabel.topAnchor.constraint(equalTo: lightSlider.bottomAnchor, constant: 12),
+            speedTitleLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
+            speedTitleLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
+
+            speedSlider.topAnchor.constraint(equalTo: speedTitleLabel.bottomAnchor, constant: 2),
+            speedSlider.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
+            speedSlider.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
+            
+            idLabel.topAnchor.constraint(equalTo: speedSlider.bottomAnchor, constant: 10),
             idLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
             idLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
             
-            indexLabel.topAnchor.constraint(equalTo: idLabel.bottomAnchor, constant: 20),
+            indexLabel.topAnchor.constraint(equalTo: idLabel.bottomAnchor, constant: 2),
             indexLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
             indexLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
             
-            titleLabel.topAnchor.constraint(equalTo: indexLabel.bottomAnchor, constant: 10),
+            titleLabel.topAnchor.constraint(equalTo: indexLabel.bottomAnchor, constant: 2),
             titleLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
             titleLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
             

@@ -21,6 +21,9 @@ struct SceneModel {
     
     /// Упражнение
     let title: String
+    
+    /// Скорость анимации
+    let animationSpeed: Float
 
     /// Множитель радиуса орбиты.
     ///
